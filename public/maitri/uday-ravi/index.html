@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Dr Udayaravi M P — Even Hospitals Performance Summary</title>
+<meta name="description" content="Case tracking and revenue summary for Dr Udayaravi M P, Even Hospitals EHRC."/>
+<style>
+
+:root{
+  --bg:#F1F3EF;
+  --surface:#FFFFFF;
+  --surface-2:#E9ECE5;
+  --ink:#152420;
+  --ink-dim:#4B5C55;
+  --line:#D7DBD0;
+  --accent:#2C6E63;
+  --accent-ink:#FFFFFF;
+  --good:#3F8F5C;
+  --bad:#B54B3C;
+  --gold:#A6742C;
+  --chip-bg:#E4E9E1;
+  --radius:10px;
+  --font-display:'Iowan Old Style','Palatino Linotype',Georgia,'Noto Serif',serif;
+  --font-body:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#11201B;
+    --surface:#16261F;
+    --surface-2:#1C2E26;
+    --ink:#EAF0EA;
+    --ink-dim:#9FB3AB;
+    --line:#2A3E35;
+    --accent:#59B39F;
+    --accent-ink:#0B1512;
+    --good:#5FCB86;
+    --bad:#E08670;
+    --gold:#D9A857;
+    --chip-bg:#1E3129;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11201B; --surface:#16261F; --surface-2:#1C2E26; --ink:#EAF0EA; --ink-dim:#9FB3AB;
+  --line:#2A3E35; --accent:#59B39F; --accent-ink:#0B1512; --good:#5FCB86; --bad:#E08670;
+  --gold:#D9A857; --chip-bg:#1E3129;
+}
+:root[data-theme="light"]{
+  --bg:#F1F3EF; --surface:#FFFFFF; --surface-2:#E9ECE5; --ink:#152420; --ink-dim:#4B5C55;
+  --line:#D7DBD0; --accent:#2C6E63; --accent-ink:#FFFFFF; --good:#3F8F5C; --bad:#B54B3C;
+  --gold:#A6742C; --chip-bg:#E4E9E1;
+}
+*{box-sizing:border-box;}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);}
+.app{display:grid;grid-template-columns:280px 1fr;min-height:100vh;}
+@media (max-width:860px){.app{grid-template-columns:1fr;}}
+
+.sidebar{border-right:1px solid var(--line);padding:20px 16px;display:flex;flex-direction:column;gap:14px;min-width:0;}
+.brand{font-family:var(--font-display);font-size:1.05rem;font-weight:600;letter-spacing:.01em;text-wrap:balance;}
+.brand small{display:block;font-family:var(--font-body);font-size:.72rem;color:var(--ink-dim);font-weight:500;margin-top:3px;letter-spacing:.03em;text-transform:uppercase;}
+
+.searchwrap{position:relative;}
+.search{width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:var(--font-body);font-size:.85rem;outline:none;}
+.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);}
+
+.doclist{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:2px;padding-right:2px;}
+.grouplabel{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim);font-weight:600;padding:10px 8px 4px;}
+.docbtn{all:unset;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 9px;border-radius:7px;cursor:pointer;font-size:.86rem;color:var(--ink);}
+.docbtn:hover{background:var(--surface-2);}
+.docbtn[aria-current="true"]{background:var(--accent);color:var(--accent-ink);}
+.docbtn .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.docbtn .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.72rem;opacity:.75;flex-shrink:0;}
+.docbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+
+.main{padding:26px 32px 60px;min-width:0;}
+.mainhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px;}
+.docname{font-family:var(--font-display);font-size:1.7rem;font-weight:600;text-wrap:balance;margin:0;}
+.docmeta{color:var(--ink-dim);font-size:.85rem;margin-top:4px;}
+.pill{display:inline-block;padding:2px 9px;border-radius:100px;background:var(--chip-bg);font-size:.72rem;letter-spacing:.02em;font-weight:600;color:var(--ink-dim);}
+.periodnote{font-size:.75rem;color:var(--ink-dim);text-align:right;}
+
+.kpirow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px;}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px;}
+.kpi .label{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-dim);font-weight:600;}
+.kpi .value{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:1.35rem;font-weight:600;margin-top:4px;letter-spacing:-0.01em;}
+.kpi .sub{font-size:.72rem;color:var(--ink-dim);margin-top:2px;}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px 14px;margin-bottom:20px;}
+.panelhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;flex-wrap:wrap;gap:6px;}
+.panelhead h3{font-family:var(--font-display);font-size:1.02rem;margin:0;font-weight:600;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.74rem;color:var(--ink-dim);}
+.legend span{display:inline-flex;align-items:center;gap:5px;}
+.sw{width:9px;height:9px;border-radius:2px;display:inline-block;}
+.sw.line{border-radius:100px;height:2px;width:14px;}
+
+.chartwrap{overflow-x:auto;}
+svg.chart{width:100%;height:auto;display:block;font-family:var(--font-mono);}
+.gridline{stroke:var(--line);stroke-width:1;}
+.axislabel{fill:var(--ink-dim);font-size:10px;font-variant-numeric:tabular-nums;}
+.barcap{transition:opacity .15s;}
+.barcap:hover{opacity:.75;}
+.dot{transition:r .1s;}
+.hoverline{stroke:var(--ink-dim);stroke-width:1;stroke-dasharray:2 3;opacity:0;}
+
+.tablewrap{overflow-x:auto;}
+table.data{width:100%;border-collapse:collapse;font-size:.82rem;}
+table.data th{text-align:right;font-weight:600;color:var(--ink-dim);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;}
+table.data th:first-child,table.data td:first-child{text-align:left;}
+table.data td{text-align:right;padding:7px 10px;font-family:var(--font-mono);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line);white-space:nowrap;}
+table.data tr:last-child td{border-bottom:none;}
+.tag-bad{color:var(--bad);}
+.tag-good{color:var(--good);}
+
+.footnote{font-size:.74rem;color:var(--ink-dim);line-height:1.5;margin-top:6px;}
+
+.hospfilter{display:flex;gap:4px;background:var(--surface-2);padding:3px;border-radius:8px;}
+.hospbtn{all:unset;flex:1;text-align:center;padding:6px 4px;border-radius:6px;font-size:.76rem;font-weight:600;color:var(--ink-dim);cursor:pointer;letter-spacing:.01em;}
+.hospbtn[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);}
+.hospbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+.maitribtn{all:unset;text-align:center;padding:6px 12px;border-radius:6px;font-size:.76rem;font-weight:600;color:var(--ink-dim);cursor:pointer;letter-spacing:.01em;}
+.maitribtn[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);}
+.maitribtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+
+.pinned{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:2px;}
+.docbtn.overview{font-weight:700;}
+.docbtn.overview .n::before{content:"◆ ";font-size:.7em;vertical-align:middle;}
+
+.tooltip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px;font-size:.76rem;line-height:1.55;z-index:50;opacity:0;transition:opacity .08s;box-shadow:0 6px 20px rgba(0,0,0,.25);min-width:150px;}
+:root[data-theme="dark"] .tooltip, @media (prefers-color-scheme: dark){.tooltip{color:var(--bg);}}
+.tooltip .tt-month{font-family:var(--font-display);font-weight:700;font-size:.82rem;margin-bottom:4px;display:block;}
+.tooltip .tt-row{display:flex;justify-content:space-between;gap:14px;font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
+.tooltip .tt-row .tt-k{opacity:.75;font-family:var(--font-body);}
+.crosshair{stroke:var(--ink-dim);stroke-width:1;stroke-dasharray:3 3;opacity:0;pointer-events:none;}
+.hoverzone{fill:transparent;cursor:crosshair;}
+
+/* Footfall Diagnostics section */
+.ff-kpirow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:20px;}
+.ff-diagnosis{background:color-mix(in srgb, var(--gold) 10%, var(--surface));border:1px solid var(--gold);border-radius:var(--radius);padding:18px 20px;margin-bottom:20px;}
+.ff-diagnosis h3{font-family:var(--font-display);font-size:1.05rem;margin:0 0 6px;}
+.ff-factor{display:grid;grid-template-columns:230px 1fr 90px;gap:16px;align-items:center;padding:12px 0;border-top:1px solid color-mix(in srgb, var(--gold) 30%, transparent);}
+.ff-factor:first-of-type{border-top:none;}
+.ff-factor .fflabel{font-weight:600;font-size:.85rem;}
+.ff-factor .ffdept{font-size:.72rem;color:var(--ink-dim);margin-top:2px;}
+.ff-factor .ffdetail{font-size:.78rem;color:var(--ink-dim);line-height:1.45;}
+.ff-factor .ffbar-track{height:6px;background:var(--surface-2);border-radius:4px;overflow:hidden;margin-top:6px;}
+.ff-factor .ffbar-fill{height:100%;background:var(--gold);border-radius:4px;}
+.ff-factor .ffpct{font-size:1.2rem;font-weight:700;text-align:right;color:var(--gold);}
+.ff-factor .ffpct small{display:block;font-size:.62rem;color:var(--ink-dim);font-weight:600;}
+.ff-diagnosis-foot{margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb, var(--gold) 30%, transparent);font-size:.78rem;color:var(--ink-dim);}
+.ff-diagnosis-foot b{color:var(--ink);}
+.ff-diagnosis.good .ff-factor{border-top-color:color-mix(in srgb, var(--good) 30%, transparent);}
+.ff-diagnosis.good .ffbar-fill{background:var(--good);}
+.ff-diagnosis.good .ffpct{color:var(--good);}
+.ff-diagnosis.good .ff-diagnosis-foot{border-top-color:color-mix(in srgb, var(--good) 30%, transparent);}
+.ff-negfinding{margin-top:10px;padding:10px 14px;background:color-mix(in srgb, var(--good) 12%, var(--surface));border:1px solid var(--good);border-radius:8px;font-size:.78rem;}
+.ff-negfinding b{color:var(--good);}
+table.data tr.sub-row td{font-weight:700;background:var(--chip-bg);}
+table.data tr.sub-row.final td{background:var(--surface-2);border-top:2px solid var(--ink);}
+.ff-losing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:16px;}
+.ff-losing-card{background:color-mix(in srgb, var(--bad) 10%, var(--surface));border:1px solid var(--bad);border-radius:8px;padding:10px 12px;}
+.ff-losing-card.gain{background:color-mix(in srgb, var(--good) 10%, var(--surface));border-color:var(--good);}
+.ff-losing-card .lname{font-weight:600;font-size:.78rem;}
+.ff-losing-card .lnums{font-size:.72rem;color:var(--ink-dim);margin-top:4px;}
+.ff-losing-card .ldelta{font-weight:700;color:var(--bad);font-size:1rem;margin-top:2px;}
+.ff-losing-card.gain .ldelta{color:var(--good);}
+.ff-migrow{display:grid;grid-template-columns:220px 1fr;gap:18px;padding:14px 0;border-bottom:1px solid var(--line);}
+.ff-migrow:last-child{border-bottom:none;}
+.ff-mig-doc{font-weight:600;font-size:.85rem;}
+.ff-mig-dept{font-size:.72rem;color:var(--ink-dim);}
+.ff-mig-nums{font-size:.72rem;color:var(--ink-dim);margin-top:6px;}
+.ff-mig-stack{display:flex;height:20px;border-radius:5px;overflow:hidden;}
+.ff-mig-stack span{height:100%;}
+.ff-mig-legend{display:flex;gap:14px;font-size:.72rem;color:var(--ink-dim);margin-top:8px;flex-wrap:wrap;}
+.ff-mig-legend span{display:inline-flex;align-items:center;gap:5px;}
+.ff-mig-dest{font-size:.72rem;color:var(--ink-dim);margin-top:6px;}
+.ff-mig-dest b{color:var(--ink);font-weight:600;}
+.ff-asof{font-size:.7rem;color:var(--ink-dim);background:var(--chip-bg);padding:2px 9px;border-radius:100px;display:inline-block;}
+.ffhospbtn{all:unset;flex:1;text-align:center;padding:6px 4px;border-radius:6px;font-size:.76rem;font-weight:600;color:var(--ink-dim);cursor:pointer;letter-spacing:.01em;}
+.ffhospbtn[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);}
+.ffhospbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+td.metric-unique{color:var(--accent);}
+.rowlabel{font-weight:600;}
+.rowsub{font-size:.7rem;color:var(--ink-dim);font-weight:400;}
+
+body{font-family:var(--font-body);}
+.wrap{max-width:920px;margin:0 auto;padding:32px 20px 60px;}
+.asof{font-size:.7rem;color:var(--ink-dim);background:var(--chip-bg);padding:3px 10px;border-radius:100px;display:inline-block;margin-bottom:4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mainhead">
+    <div>
+      <h1 class="docname">Dr Udayaravi M P</h1>
+      <div class="docmeta">General Surgery &middot; Even Hospitals EHRC &middot; Visiting Consultant</div>
+    </div>
+    <div class="periodnote"><span class="asof">as of 2026-09-01 20:24 IST</span></div>
+  </div>
+
+  <div class="kpirow">
+    <div class="kpi"><div class="label">Aug 2026 Cases</div><div class="value">10</div></div>
+    <div class="kpi"><div class="label">Aug 2026 Revenue (case-level)</div><div class="value">₹19,14,563</div></div>
+    <div class="kpi"><div class="label">Aug 2026 IP Revenue (card 8409)</div><div class="value">₹11,52,427</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panelhead"><h3>IP Revenue by Month</h3></div>
+    <div class="tablewrap">
+      <table class="data">
+        <thead><tr><th style="text-align:left">Month</th><th>IP Revenue</th></tr></thead>
+        <tbody>
+        <tr><td>Jun 2026</td><td>₹3,60,983</td></tr>
+<tr><td>Jul 2026</td><td>₹11,28,968</td></tr>
+<tr><td>Aug 2026 (MTD)</td><td>₹11,52,427</td></tr>
+
+        </tbody>
+      </table>
+    </div>
+    <div class="footnote">Sourced from Metabase card 8409 (Pulse consults + KX billing), the same engine used for every doctor page on revenue.even.in/opd. This is a static snapshot &mdash; refreshed manually, not live on this page.</div>
+  </div>
+
+  <div class="panel">
+    <div class="panelhead"><h3>August 2026 &mdash; Case List</h3></div>
+    <div class="tablewrap">
+      <table class="data">
+        <thead><tr><th style="text-align:left">Admission Date</th><th>Hospital</th><th>Procedure</th><th>Channel</th><th>Revenue</th></tr></thead>
+        <tbody>
+        <tr>
+      <td>2026-08-14</td>
+      <td>EHRC</td>
+      <td>Fissure with Fistula</td>
+      <td>VC</td>
+      <td>₹2,04,563</td>
+    </tr>
+<tr>
+      <td>2026-08-19</td>
+      <td>EHBR</td>
+      <td>—</td>
+      <td>Organic</td>
+      <td>₹28,713</td>
+    </tr>
+<tr>
+      <td>2026-08-21</td>
+      <td>EHRC</td>
+      <td>—</td>
+      <td>VC</td>
+      <td>₹4,50,000</td>
+    </tr>
+<tr>
+      <td>2026-08-22</td>
+      <td>EHRC</td>
+      <td>U/l varicose veins</td>
+      <td>VC</td>
+      <td>₹1,47,998</td>
+    </tr>
+<tr>
+      <td>2026-08-25</td>
+      <td>EHRC</td>
+      <td>Fissure with Fistula</td>
+      <td>VC</td>
+      <td>₹2,27,273</td>
+    </tr>
+<tr>
+      <td>2026-08-27</td>
+      <td>EHRC</td>
+      <td>U/L Varicose vein</td>
+      <td>VC</td>
+      <td>₹3,73,965</td>
+    </tr>
+<tr>
+      <td>2026-08-29</td>
+      <td>EHRC</td>
+      <td>B/L Inguinal Hernia</td>
+      <td>VC</td>
+      <td>₹2,21,126</td>
+    </tr>
+<tr>
+      <td>2026-08-29</td>
+      <td>EHRC</td>
+      <td>Piles & Fissure</td>
+      <td>VC</td>
+      <td>₹1,13,100</td>
+    </tr>
+<tr>
+      <td>2026-08-29</td>
+      <td>EHRC</td>
+      <td>—</td>
+      <td>VC</td>
+      <td>₹11,790</td>
+    </tr>
+<tr>
+      <td>2026-08-29</td>
+      <td>EHRC</td>
+      <td>—</td>
+      <td>VC</td>
+      <td>₹1,36,035</td>
+    </tr>
+<tr class="sub-row final"><td colspan="4">Total — 10 cases</td><td>₹19,14,563</td></tr>
+
+        </tbody>
+      </table>
+    </div>
+    <div class="footnote">Pulled directly from live KX billing records (matched on treating/admitting doctor team) and cross-verified against the Hospital OT tracking sheet. Revenue here is the full KX-billed amount per case (procedure + consumables + admission charges), which is why the case-level total differs slightly from card 8409's IP revenue figure above &mdash; the two use different aggregation rules, not different underlying data.</div>
+  </div>
+
+  <div class="panel">
+    <div class="panelhead"><h3>Own vs VC vs Other &mdash; August 2026</h3></div>
+    <div class="tablewrap">
+      <table class="data">
+        <thead><tr><th style="text-align:left">Bucket</th><th>Cases</th><th>Revenue</th></tr></thead>
+        <tbody>
+        <tr><td>Own</td><td>0</td><td>₹0</td></tr>
+<tr><td>VC</td><td>9</td><td>₹18,85,850</td></tr>
+<tr><td>Other</td><td>1</td><td>₹28,713</td></tr>
+
+        </tbody>
+      </table>
+    </div>
+    <div class="footnote"><b>Own</b> = Even-member case, or Online/Google-driven. <b>VC</b> = brought in via Dr Udayaravi's own referral network. <b>Other</b> = everything else (organic footfall, walk-in, referral).</div>
+  </div>
+
+  <div class="footnote" style="margin-top:24px;">Part of Even Hospitals' Maitri Views doctor tracking. Full multi-doctor dashboard: <a href="https://revenue.even.in/opd" style="color:var(--accent);">revenue.even.in/opd</a>.</div>
+</div>
+</body>
+</html>
