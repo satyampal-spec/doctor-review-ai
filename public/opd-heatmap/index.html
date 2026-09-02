@@ -101,14 +101,14 @@ table.data td{text-align:right;padding:6px 9px;font-family:var(--font-mono);bord
     <div class="panel">
       <div class="panelhead"><h3>By Locality — Ranked</h3></div>
       <div class="tablewrap">
-        <table class="data" id="localityTable"><thead><tr><th>Area</th><th>Pincode(s)</th><th>Distance</th><th>Category</th><th>Patients</th></tr></thead><tbody></tbody></table>
+        <table class="data" id="localityTable"><thead><tr><th>Area</th><th>Pincode(s)</th><th>Distance</th><th>Category</th><th>Visits</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
 
     <div class="panel">
       <div class="panelhead"><h3>All Pincodes — Ranked</h3></div>
       <div class="tablewrap">
-        <table class="data" id="locTable"><thead><tr><th>Pincode</th><th>Area</th><th>Distance from hospital</th><th>Category</th><th>Patients</th></tr></thead><tbody></tbody></table>
+        <table class="data" id="locTable"><thead><tr><th>Pincode</th><th>Area</th><th>Distance from hospital</th><th>Category</th><th>Visits</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
   </div>
@@ -340,7 +340,7 @@ function renderKPIs(){
     if(catFilter!=='ALL' && cat!==catFilter) return;
     total += count; byCat[cat] = (byCat[cat]||0)+count;
   });
-  const cards = [`<div class="kpi"><div class="label">Total Patients</div><div class="value">${total.toLocaleString()}</div></div>`];
+  const cards = [`<div class="kpi"><div class="label">Total Visits</div><div class="value">${total.toLocaleString()}</div></div>`];
   Object.entries(byCat).sort((a,b)=>b[1]-a[1]).forEach(([c,n])=> cards.push(`<div class="kpi"><div class="label" style="color:${CAT_COLOR[c]}">${c}</div><div class="value">${n.toLocaleString()}</div></div>`));
   document.getElementById('kpiRow').innerHTML = cards.join('');
 }
