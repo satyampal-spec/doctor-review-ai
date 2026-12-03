@@ -23,14 +23,14 @@ create policy "anon can submit feedback" on public.review_feedback
   for insert to anon with check (true);
 
 -- 2. Onboard Dr. Neelima Talari (gynecologist, Marathahalli).
---    Fill clinic_name, and replace google_profile_url with the
+--    clinic_name '' = not shown on the page (column is NOT NULL). Set it, and replace google_profile_url with the
 --    https://search.google.com/local/writereview?placeid=<PLACE_ID> link
 --    once you have her Place ID (opens the review box directly on Android).
 insert into public.clinics (id, doctor_name, clinic_name, specialization, location, google_profile_url)
 values (
   'clinic_neelima',
   'Dr. Neelima Talari',
-  null,
+  '',
   'Gynecologist & Obstetrician',
   'Marathahalli, Bengaluru, Karnataka',
   'https://share.google/6jEygaDdDsn7UHqrM'
