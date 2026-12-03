@@ -17,7 +17,7 @@
 // doctor works here too. Specialty-specific chips exist for gynecology;
 // other specialties get generic chips.
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 
 const THEME = {
@@ -218,23 +218,49 @@ function addAITouch(text, doctor, stars, variant) {
     `${Who} listened patiently and made me feel comfortable.`,
     `The care and attention from ${who} really stood out.`,
     `${Who} was warm, thorough and easy to talk to.`,
+    `${Who} answered all my questions patiently.`,
+    `${Who} made sure I understood every step of the treatment.`,
+    `I felt genuinely cared for by ${who}.`,
+    `${Who} was very approachable and reassuring.`,
+    `${Who} took the time to understand my concerns properly.`,
+    `The way ${who} explained things put me completely at ease.`,
+    `${Who} was calm, kind and very professional.`,
+    `I never felt rushed with ${who}.`,
   ] : [
     `${Who} explained things clearly.`,
     `The consultation itself was handled well.`,
+    `${Who} answered my questions.`,
+    `The treatment advice from ${who} was clear.`,
+    `${Who} was professional during the consultation.`,
   ];
   const closing = stars === 5 ? [
     `Highly recommend ${name} for ${service} in ${area}.`,
     `One of the best ${role}s in ${area}, in my experience.`,
     `If you need a good ${role} in ${area}, I'd recommend ${name}.`,
+    `Truly one of the most caring ${role}s in ${area}.`,
+    `I would recommend ${name} to anyone looking for ${service} in ${area}.`,
+    `Glad I chose ${name} for ${service}.`,
+    `Five stars for ${name} and the team in ${area}.`,
+    `Would definitely go back to ${name} for ${service}.`,
+    `Grateful to have found such a good ${role} in ${area}.`,
   ] : stars === 4 ? [
     `Would recommend ${name} for ${service} in ${area}.`,
     `A good ${role} to consult in ${area}.`,
+    `Overall a good experience with ${name} in ${area}.`,
+    `Would visit ${name} again for ${service}.`,
+    `A reliable ${role} in ${area}.`,
+    `Happy with the ${service} I received from ${name}.`,
   ] : [
     `Would consider visiting again.`,
+    `Overall an okay experience.`,
+    `There is some room for improvement, but the consultation was fine.`,
+    `An average visit overall.`,
   ];
-  const extra = (r() < 0.6 ? [pick(middle, r)] : []).concat(pick(closing, r));
+  const extra = (r() < 0.7 ? [pick(middle, r)] : []).concat(pick(closing, r));
   return `${text} ${extra.join(' ')}`.replace(/\s{2,}/g, ' ').trim();
 }
+
+const normText = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 // ── UI bits ──────────────────────────────────────────────────
 const ANIM = `
@@ -285,6 +311,13 @@ export default function DoctorScanPage({ params }) {
   // Normal
   const [manualText, setManualText] = useState('');
   const [normalFixed, setNormalFixed] = useState('');
+  // Every review already given for this doctor (normalized), so no text is
+  // ever handed out twice — checked across all review types.
+  const [usedTexts, setUsedTexts] = useState(() => new Set());
+  const [dupWarning, setDupWarning] = useState(false);
+  // This visit's own rows/texts — a patient going back and re-picking must
+  // not be told their own earlier text is a repeat.
+  const mine = useRef({ ids: new Set(), texts: new Set() });
 
   const [busy, setBusy] = useState(false);
   const [resultType, setResultType] = useState(null); // 'assisted' | 'normal'
@@ -300,6 +333,8 @@ export default function DoctorScanPage({ params }) {
       const { data, error } = await supabase.from('clinics').select('*').eq('id', clinicId).single();
       if (error || !data) { setNotFound(true); return; }
       setDoctor(data);
+      const { data: past } = await supabase.from('generated_reviews').select('review_text').eq('clinic_id', clinicId).neq('review_type', 'feedback');
+      setUsedTexts(new Set((past || []).map(x => normText(x.review_text))));
       await supabase.from('clinics').update({ scans: (data.scans || 0) + 1 }).eq('id', clinicId);
     })();
   }, [clinicId]);
@@ -310,10 +345,11 @@ export default function DoctorScanPage({ params }) {
   };
 
   const logGenerated = async (type, text) => {
+    mine.current.texts.add(normText(text));
     const { data } = await supabase.from('generated_reviews')
       .insert({ clinic_id: clinicId, review_type: type, review_text: text })
       .select('id').single();
-    if (data) setGeneratedReviewId(data.id);
+    if (data) { setGeneratedReviewId(data.id); mine.current.ids.add(data.id); }
   };
 
   const chooseStars = (n) => {
@@ -358,18 +394,28 @@ export default function DoctorScanPage({ params }) {
   };
 
   // Unique auto text: re-roll on an exact match already logged for this doctor.
-  const uniqueAssisted = async (fixedOwn) => {
+  // Re-rolls until the text has never been given for this doctor (any type,
+  // ignoring case/punctuation). Re-reads the table first so reviews made by
+  // other patients since this page opened are counted too.
+  const isUsed = async (text) => {
+    const n = normText(text);
+    if (usedTexts.has(n) && !mine.current.texts.has(n)) return true;
+    const { data: dup } = await supabase.from('generated_reviews')
+      .select('id').eq('clinic_id', clinicId).ilike('review_text', text.replace(/[%_\\]/g, '')).limit(5);
+    return !!(dup && dup.some(row => !mine.current.ids.has(row.id)));
+  };
+  const makeUnique = async (make) => {
     let v = variant, text = '';
-    for (let i = 0; i < 5; i++) {
-      text = writeAssistedReview({ doctor, stars, reasonKeys, likedKeys, ownWords: fixedOwn, variant: v });
-      const { data: dup } = await supabase.from('generated_reviews')
-        .select('id').eq('clinic_id', clinicId).eq('review_type', 'assisted').eq('review_text', text).limit(1);
-      if (!dup || dup.length === 0) break;
-      v = v + 1 + Math.floor(Math.random() * 1000);
+    for (let i = 0; i < 40; i++) {
+      text = make(v);
+      if (!(await isUsed(text))) break;
+      v = v + 1 + Math.floor(Math.random() * 100000);
     }
     setVariant(v + 1);
     return text;
   };
+  const uniqueAssisted = (fixedOwn) =>
+    makeUnique(v => writeAssistedReview({ doctor, stars, reasonKeys, likedKeys, ownWords: fixedOwn, variant: v }));
 
   const handleAssist = async () => {
     if (!reasonKeys.length && !likedKeys.length && !ownWords.trim()) return;
@@ -377,6 +423,7 @@ export default function DoctorScanPage({ params }) {
     const fixedOwn = ownWords.trim() ? await fixGrammar(ownWords) : '';
     setOwnWordsFixed(fixedOwn);
     const text = await uniqueAssisted(fixedOwn);
+    setDupWarning(false);
     setResultText(text);
     setResultType('assisted');
     setBusy(false);
@@ -400,9 +447,10 @@ export default function DoctorScanPage({ params }) {
     if (mode !== 'raw') {
       const fixed = await fixGrammar(manualText);
       setNormalFixed(fixed);
-      text = mode === 'grammar_ai' ? addAITouch(fixed, doctor, stars, variant) : fixed;
-      if (mode === 'grammar_ai') setVariant(v => v + 1);
+      text = mode === 'grammar_ai' ? await makeUnique(v => addAITouch(fixed, doctor, stars, v)) : fixed;
     }
+    // Patient's own words can't be re-rolled — warn instead if it's a repeat.
+    setDupWarning(mode !== 'grammar_ai' && await isUsed(text));
     setResultText(text);
     setResultType(mode);
     setBusy(false);
@@ -412,8 +460,7 @@ export default function DoctorScanPage({ params }) {
   };
 
   const regenerateAITouch = async () => {
-    const text = addAITouch(normalFixed, doctor, stars, variant);
-    setVariant(v => v + 1);
+    const text = await makeUnique(v => addAITouch(normalFixed, doctor, stars, v));
     setResultText(text);
     await logGenerated('grammar_ai', text);
   };
@@ -612,6 +659,11 @@ export default function DoctorScanPage({ params }) {
             </div>
             <div className="card" style={{ ...card, marginBottom: 14 }}>
               <div style={{ color: '#fbbf24', fontSize: 20, marginBottom: 10 }}>{'★'.repeat(stars)}<span style={{ color: '#e5e7eb' }}>{'★'.repeat(5 - stars)}</span></div>
+              {dupWarning && (
+                <p style={{ background: '#fef3c7', color: '#92400e', borderRadius: 10, padding: '10px 12px', fontSize: 13, margin: '0 0 12px' }}>
+                  This exact review has already been posted by someone else. Please change a few words, or use "Fix grammar + add AI touch".
+                </p>
+              )}
               <textarea value={resultText} onChange={e => setResultText(e.target.value)}
                 style={{ ...input, minHeight: 150, resize: 'vertical', lineHeight: 1.7, fontSize: 15, marginBottom: 16 }} />
               <button onClick={copyAndOpen} disabled={!resultText.trim()}
