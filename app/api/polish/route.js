@@ -15,6 +15,7 @@ const REVIEW_VOCAB = [
   'treatment', 'experience', 'recommend', 'appointment', 'waiting', 'time',
   'excellent', 'polite', 'patient', 'service', 'checkup', 'consultation',
   'explained', 'comfortable', 'quick', 'gentle', 'thorough', 'attentive',
+  'really', 'very', 'visit', 'liked', 'happy', 'satisfied', 'pregnancy', 'delivery',
 ];
 
 function levenshtein(a, b) {
@@ -42,7 +43,9 @@ function pickReplacement(match, originalWord) {
   let bestVocab = null, bestDist = Infinity;
   for (const w of REVIEW_VOCAB) {
     const d = levenshtein(lowerOriginal, w);
-    if (d <= 2 && d < bestDist) { bestDist = d; bestVocab = w; }
+    // One-letter typo, or a 2-letter one LanguageTool itself also suggests.
+    const ok = d <= 1 || (d === 2 && candidates.some(c => c.toLowerCase() === w));
+    if (ok && d < bestDist) { bestDist = d; bestVocab = w; }
   }
   if (bestVocab) return bestVocab;
 

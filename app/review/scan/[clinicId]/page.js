@@ -10,7 +10,7 @@
 //      (only steering happy patients to Google), so the public option must
 //      stay available to everyone.
 //   3. 3–5 stars → choose "Write with AI assistant" (tap chips, we write it)
-//      or "Write it myself" (we only fix spelling/grammar).
+//      or "Write it myself" (keep as written / fix grammar / fix grammar + AI touch).
 //   4. Result is editable, then Copy & Open Google Review.
 //
 // Reads the same `clinics` row as /review/doctor/<id>, so any onboarded
@@ -187,6 +187,55 @@ function writeAssistedReview({ doctor, stars, reasonKeys, likedKeys, ownWords, v
   return sentences.join(' ').replace(/\s{2,}/g, ' ').trim();
 }
 
+// ── "Fix grammar + AI touch": the patient's own (grammar-fixed) words, plus
+// one or two keyword sentences. Surgery wording only if they mention it.
+function addAITouch(text, doctor, stars, variant) {
+  const r = seeded(variant);
+  const name = doctor.doctor_name || 'the doctor';
+  const area = areaOf(doctor.location);
+  const gyn = isGyn(doctor.specialization);
+  const role = gyn ? pick(['gynecologist', 'gynaecologist', 'gynecologist and obstetrician'], r) : (doctor.specialization || 'doctor').toLowerCase();
+  // Only name a treatment the patient actually wrote about; otherwise stay generic.
+  const t = text.toLowerCase();
+  const topics = gyn ? [
+    [/pregnan|baby|antenatal|prenatal/, 'pregnancy care'],
+    [/deliver|labou?r/, 'delivery'],
+    [/c-?section|caesar|cesar/, 'C-section delivery'],
+    [/pcos|pcod/, 'PCOS treatment'],
+    [/period|menstru|cycle/, 'period problems'],
+    [/fertil|ivf|conceiv|iui/, 'fertility treatment'],
+    [/surger|operat|laparo|hysterec/, 'gynecological surgery'],
+  ] : [[/surger|operat|procedure/, 'surgery']];
+  const hit = topics.find(([re]) => re.test(t));
+  const service = hit ? hit[1] : (gyn ? pick(["women's health", 'gynecology care'], r) : 'consultation and treatment');
+  const shortName = name.split(' ').slice(0, 2).join(' ');
+  const firstName = (name.replace(/^Dr\.?\s*/i, '').split(' ')[0] || '').toLowerCase();
+  const named = firstName && t.includes(firstName);
+  const who = named ? 'the doctor' : shortName;
+  const Who = who.charAt(0).toUpperCase() + who.slice(1);
+  const middle = stars >= 4 ? [
+    `${Who} explained everything clearly and never rushed the consultation.`,
+    `${Who} listened patiently and made me feel comfortable.`,
+    `The care and attention from ${who} really stood out.`,
+    `${Who} was warm, thorough and easy to talk to.`,
+  ] : [
+    `${Who} explained things clearly.`,
+    `The consultation itself was handled well.`,
+  ];
+  const closing = stars === 5 ? [
+    `Highly recommend ${name} for ${service} in ${area}.`,
+    `One of the best ${role}s in ${area}, in my experience.`,
+    `If you need a good ${role} in ${area}, I'd recommend ${name}.`,
+  ] : stars === 4 ? [
+    `Would recommend ${name} for ${service} in ${area}.`,
+    `A good ${role} to consult in ${area}.`,
+  ] : [
+    `Would consider visiting again.`,
+  ];
+  const extra = (r() < 0.6 ? [pick(middle, r)] : []).concat(pick(closing, r));
+  return `${text} ${extra.join(' ')}`.replace(/\s{2,}/g, ' ').trim();
+}
+
 // ── UI bits ──────────────────────────────────────────────────
 const ANIM = `
   @keyframes fadeInUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
@@ -235,6 +284,7 @@ export default function DoctorScanPage({ params }) {
 
   // Normal
   const [manualText, setManualText] = useState('');
+  const [normalFixed, setNormalFixed] = useState('');
 
   const [busy, setBusy] = useState(false);
   const [resultType, setResultType] = useState(null); // 'assisted' | 'normal'
@@ -341,16 +391,31 @@ export default function DoctorScanPage({ params }) {
     await logGenerated('assisted', text);
   };
 
-  const handleNormal = async () => {
+  // mode: 'raw' = exactly as typed | 'grammar' = spelling/grammar fixed |
+  // 'grammar_ai' = grammar fixed + one or two AI keyword sentences.
+  const handleNormal = async (mode) => {
     if (!manualText.trim()) return;
-    setBusy(true);
-    const text = await fixGrammar(manualText);
+    setBusy(mode);
+    let text = manualText.trim();
+    if (mode !== 'raw') {
+      const fixed = await fixGrammar(manualText);
+      setNormalFixed(fixed);
+      text = mode === 'grammar_ai' ? addAITouch(fixed, doctor, stars, variant) : fixed;
+      if (mode === 'grammar_ai') setVariant(v => v + 1);
+    }
     setResultText(text);
-    setResultType('normal');
+    setResultType(mode);
     setBusy(false);
     setStep('result');
     await bump('reviews_generated');
-    await logGenerated('normal', text);
+    await logGenerated(mode, text);
+  };
+
+  const regenerateAITouch = async () => {
+    const text = addAITouch(normalFixed, doctor, stars, variant);
+    setVariant(v => v + 1);
+    setResultText(text);
+    await logGenerated('grammar_ai', text);
   };
 
   const copyAndOpen = async () => {
@@ -473,7 +538,7 @@ export default function DoctorScanPage({ params }) {
           <div className="anim-up card" style={card}>
             <div style={{ textAlign: 'center', color: '#fbbf24', fontSize: 26, marginBottom: 6 }}>{'★'.repeat(stars)}<span style={{ color: '#e5e7eb' }}>{'★'.repeat(5 - stars)}</span></div>
             <h2 style={h2}>Thank you! How would you like to write your review?</h2>
-            <p style={sub}>Either way, we'll fix spelling and grammar for you.</p>
+            <p style={sub}>Pick whichever is easier for you.</p>
 
             <button onClick={() => setStep('assist')} style={{ ...primaryBtn(), flexDirection: 'column', gap: 4, marginBottom: 12, padding: '18px 16px' }}>
               <span>✨ Write with AI assistant</span>
@@ -481,7 +546,7 @@ export default function DoctorScanPage({ params }) {
             </button>
             <button onClick={() => setStep('normal')} style={{ width: '100%', padding: '18px 16px', borderRadius: 14, background: '#fff', color: THEME.dark, border: `2px solid ${THEME.primary}`, fontWeight: 800, fontSize: 15, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
               <span>✏️ Write it myself</span>
-              <span style={{ fontWeight: 500, fontSize: 12, color: '#64748b' }}>Your own words, with grammar corrected</span>
+              <span style={{ fontWeight: 500, fontSize: 12, color: '#64748b' }}>Keep it as is, fix grammar, or add an AI touch</span>
             </button>
             <button onClick={() => { setStars(0); setStep('rate'); }} style={{ ...ghostBtn, marginTop: 6 }}>← Change rating</button>
           </div>
@@ -519,11 +584,19 @@ export default function DoctorScanPage({ params }) {
         {step === 'normal' && (
           <div className="anim-up card" style={card}>
             <h2 style={h2}>✏️ Write your review</h2>
-            <p style={sub}>Write in your own words. We'll only correct spelling and grammar.</p>
+            <p style={sub}>Write in your own words, then choose what to do with it.</p>
             <textarea value={manualText} onChange={e => setManualText(e.target.value)} placeholder="What was your experience like?"
               style={{ ...input, minHeight: 140, resize: 'vertical', marginBottom: 16 }} />
-            <button onClick={handleNormal} disabled={busy || !manualText.trim()} style={primaryBtn(!!manualText.trim())}>
-              {busy ? <><Spinner /> Checking grammar…</> : 'Check grammar & continue'}
+            <button onClick={() => handleNormal('raw')} disabled={!!busy || !manualText.trim()} style={{ ...primaryBtn(!!manualText.trim()), marginBottom: 10 }}>
+              {busy === 'raw' ? <><Spinner /> Preparing…</> : '📝 Keep it as I wrote it'}
+            </button>
+            <button onClick={() => handleNormal('grammar')} disabled={!!busy || !manualText.trim()}
+              style={{ width: '100%', padding: 14, borderRadius: 14, background: '#fff', color: manualText.trim() ? THEME.dark : '#94a3b8', border: `2px solid ${manualText.trim() ? THEME.primary : '#e2e8f0'}`, fontWeight: 700, fontSize: 14, cursor: manualText.trim() ? 'pointer' : 'not-allowed', marginBottom: 10 }}>
+              {busy === 'grammar' ? 'Fixing grammar…' : '✔️ Fix grammar only'}
+            </button>
+            <button onClick={() => handleNormal('grammar_ai')} disabled={!!busy || !manualText.trim()}
+              style={{ width: '100%', padding: 14, borderRadius: 14, background: manualText.trim() ? THEME.light : '#fff', color: manualText.trim() ? THEME.dark : '#94a3b8', border: `2px solid ${manualText.trim() ? THEME.ring : '#e2e8f0'}`, fontWeight: 700, fontSize: 14, cursor: manualText.trim() ? 'pointer' : 'not-allowed' }}>
+              {busy === 'grammar_ai' ? 'Writing…' : '✨ Fix grammar + add AI touch'}
             </button>
             <button onClick={() => setStep('choose')} style={{ ...ghostBtn, marginTop: 6 }}>← Back</button>
           </div>
@@ -547,8 +620,8 @@ export default function DoctorScanPage({ params }) {
               </button>
               <p style={{ fontSize: 12, color: '#94a3b8', textAlign: 'center', margin: '10px 0 0' }}>On Google, select {stars} star{stars > 1 ? 's' : ''} and paste your review.</p>
             </div>
-            {resultType === 'assisted' && (
-              <button onClick={regenerate} style={{ width: '100%', padding: 13, borderRadius: 14, background: 'transparent', color: '#64748b', border: '2px solid #e2e8f0', fontWeight: 600, fontSize: 14, cursor: 'pointer', marginBottom: 8 }}>
+            {(resultType === 'assisted' || resultType === 'grammar_ai') && (
+              <button onClick={resultType === 'assisted' ? regenerate : regenerateAITouch} style={{ width: '100%', padding: 13, borderRadius: 14, background: 'transparent', color: '#64748b', border: '2px solid #e2e8f0', fontWeight: 600, fontSize: 14, cursor: 'pointer', marginBottom: 8 }}>
                 🔄 Write a different version
               </button>
             )}
