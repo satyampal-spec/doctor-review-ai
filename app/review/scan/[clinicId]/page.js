@@ -168,7 +168,7 @@ function writeAssistedReview({ doctor, stars, reasonKeys, likedKeys, ownWords, v
   if (stars === 5) {
     sentences.push(pick([
       `Highly recommend ${name} to anyone looking for a good ${role} in ${area}.`,
-      `One of the best ${role}s in ${area}, in my experience.`,
+      `One of the best ${plural(role)} in ${area}, in my experience.`,
       `If you're looking for a caring ${role} in ${area}, I'd recommend ${name} without hesitation.`,
       `Grateful for the care, and happy to recommend ${name} to other women in ${area}.`,
     ].filter(s => gyn || !/women/.test(s)), r));
@@ -235,9 +235,9 @@ function addAITouch(text, doctor, stars, variant) {
   ];
   const closing = stars === 5 ? [
     `Highly recommend ${name} for ${service} in ${area}.`,
-    `One of the best ${role}s in ${area}, in my experience.`,
+    `One of the best ${plural(role)} in ${area}, in my experience.`,
     `If you need a good ${role} in ${area}, I'd recommend ${name}.`,
-    `Truly one of the most caring ${role}s in ${area}.`,
+    `Truly one of the most caring ${plural(role)} in ${area}.`,
     `I would recommend ${name} to anyone looking for ${service} in ${area}.`,
     `Glad I chose ${name} for ${service}.`,
     `Five stars for ${name} and the team in ${area}.`,
@@ -260,6 +260,7 @@ function addAITouch(text, doctor, stars, variant) {
   return `${text} ${extra.join(' ')}`.replace(/\s{2,}/g, ' ').trim();
 }
 
+const plural = (role) => role.split(' and ').map(w => w + 's').join(' and ');
 const normText = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 // ── UI bits ──────────────────────────────────────────────────
