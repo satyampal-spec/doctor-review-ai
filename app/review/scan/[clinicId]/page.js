@@ -284,8 +284,18 @@ export default function DoctorScanPage({ params }) {
       issue: fb.issue || null,
       details: fb.details.trim() || null,
     });
+    if (error) {
+      // `review_feedback` table not created yet (needs an owner to run
+      // supabase/review_scanner.sql). Fall back to `generated_reviews`, which
+      // already accepts inserts. Name/phone are deliberately left out there:
+      // that table is readable with the public key, so personal details
+      // would be exposed.
+      const summary = `[${stars}★ FEEDBACK] ${fb.issue ? 'Issue: ' + fb.issue + '. ' : ''}${fb.details.trim()}`.trim();
+      const { error: e2 } = await supabase.from('generated_reviews')
+        .insert({ clinic_id: clinicId, review_type: 'feedback', review_text: summary });
+      if (e2) { setFbSaving(false); setFbError('Could not send right now. Please try again.'); return; }
+    }
     setFbSaving(false);
-    if (error) { setFbError('Could not send right now. Please try again.'); return; }
     setStep('feedbackDone');
   };
 
