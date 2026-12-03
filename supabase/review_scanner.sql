@@ -22,6 +22,9 @@ drop policy if exists "anon can submit feedback" on public.review_feedback;
 create policy "anon can submit feedback" on public.review_feedback
   for insert to anon with check (true);
 
+-- Optional per-doctor Google Form for ratings below 3 stars:
+alter table public.clinics add column if not exists feedback_form_url text;
+
 -- 2. Onboard Dr. Neelima Talari (gynecologist, Marathahalli).
 --    clinic_name '' = not shown on the page (column is NOT NULL). Set it, and replace google_profile_url with the
 --    https://search.google.com/local/writereview?placeid=<PLACE_ID> link

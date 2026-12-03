@@ -268,6 +268,12 @@ export default function DoctorScanPage({ params }) {
 
   const chooseStars = (n) => {
     setStars(n);
+    // Below 3 stars: send the patient to the doctor's Google Form when one is
+    // set (clinics.feedback_form_url); otherwise use the built-in form below.
+    if (n < 3 && doctor.feedback_form_url) {
+      window.location.href = doctor.feedback_form_url;
+      return;
+    }
     setStep(n < 3 ? 'feedback' : 'choose');
   };
 
